@@ -81,9 +81,9 @@ const noteResolvers = {
             const {payload, noteId} = args
             const userId = "6b12e75cfb064a0349292c9c"
 
-
-            const updatedData = await Note.updateNote(payload, noteId, userId)
-            return updatedData
+            await Note.updateNote(payload, noteId, userId)
+            // schema mengembalikan Note, jadi ambil ulang datanya setelah update
+            return await Note.getNotesById(noteId, userId)
         }, 
 
         deleteNote: async (parent, args, contextValue, info) => {
