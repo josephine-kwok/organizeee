@@ -20,18 +20,18 @@ export default class Note {
     }
 
     static async getNotesById(noteId, userId) {
-        if(!ObjectId.isValid(noteId)) throw new Error("Invalid note ID")
+        if (!ObjectId.isValid(noteId)) throw new Error("Invalid note ID")
         const collection = this.getCollection()
 
         const note_id = new ObjectId(noteId)
         const user_id = new ObjectId(userId)
 
-        const data = await collection.where("_id", note_id).where("userId", user_id).first();
+        const data = await collection.where("_id", "=", note_id).where("userId", "=", user_id).first();
         return data
     }
 
     static async addNote(payload, userId) {
-        if(!ObjectId.isValid(userId)) throw new Error("Invalid user ID")
+        if (!ObjectId.isValid(userId)) throw new Error("Invalid user ID")
         const collection = this.getCollection()
 
         const { title, content } = payload
@@ -52,29 +52,39 @@ export default class Note {
         }
     }
 
-    static async updateNote(payload, noteId, userId){
+    static async updateNote(payload, noteId, userId) {
         if (!ObjectId.isValid(noteId) || !ObjectId.isValid(userId)) {
             throw new Error("Invalid ID");
         }
 
         const collection = this.getCollection()
-        const {title, content} = payload
-        if (typeof title !== "string" || !title.trim()) throw new Error("Title required")
-
+        const { title, content } = payload
 
         const note_id = new ObjectId(noteId)
         const user_id = new ObjectId(userId)
 
-        const updatedData = {
-            title, 
-            content: content || ""
+        const updatedData = {}
+
+        if (title !== undefined) {
+            if (typeof title !== "string" || !title.trim()) {
+                throw new Error("Title required")
+            }
+            updatedData.title = title
+        }
+
+        if (content !== undefined) {
+            updatedData.content = content
+        }
+
+        if (Object.keys(updatedData).length === 0) {
+            throw new Error("No data to update")
         }
 
         const message = await collection.where("_id", "=", note_id).where("userId", "=", user_id).update(updatedData)
         return message
     }
 
-    static async deleteNote(noteId, userId){
+    static async deleteNote(noteId, userId) {
         if (!ObjectId.isValid(noteId) || !ObjectId.isValid(userId)) {
             throw new Error("Invalid ID");
         }
@@ -85,7 +95,7 @@ export default class Note {
         const user_id = new ObjectId(userId)
 
         const deleteData = await collection.where("_id", "=", note_id).where("userId", "=", user_id).delete();
-        if(!deleteData) throw new Error("Note not found")
+        if (!deleteData) throw new Error("Note not found")
         return "Successful delete note"
 
     }
