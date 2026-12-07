@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken'
-const secretKey = process.env.SECRET_KEY
+const secretKey = process.env.SECRET_KEY || "project"
 
 export const signToken = (token) => {
     return jwt.sign(token, secretKey);
