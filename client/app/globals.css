@@ -1,0 +1,12 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { @apply bg-blush-100 text-ink font-sans antialiased; background-image: radial-gradient(circle at 80% 0%, #fff7f4 0, transparent 45%); }
+:focus-visible { outline: 2px solid #D4847E; outline-offset: 2px; }
+
+@layer components {
+  .card { @apply rounded-2xl bg-blush-50/80 border border-blush-200 shadow-soft; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full bg-blush-500 px-5 py-2 text-sm font-medium text-white transition hover:bg-blush-600; }
+  .input { @apply w-full rounded-xl border border-blush-200 bg-white/70 px-4 py-2.5 text-sm placeholder:text-ink-soft/70 focus:border-blush-400 focus:outline-none; }
+}

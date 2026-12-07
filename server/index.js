@@ -1,5 +1,4 @@
-import dns from 'node:dns'
-dns.setServers(['8.8.8.8', '1.1.1.1'])
+import './dnsfix.js'
 import 'dotenv/config' // -> this need to put on top of other (IF NOT WILL ERROR)
 
 import { ApolloServer } from '@apollo/server';
@@ -7,10 +6,12 @@ import { startStandaloneServer } from '@apollo/server/standalone';
 import { userResolvers, userTypeDefs } from './src/schemas/userSchema.js';
 import { authN } from './src/middleware/authentication.js';
 import { habitResolvers, habitTypeDefs } from './src/schemas/habitSchema.js';
+import { noteResolvers, noteTypeDefs } from './src/schemas/noteSchema.js';
+import { taskResolvers, taskTypeDefs } from './src/schemas/taskSchema.js';
 
 const server = new ApolloServer({
-    typeDefs:[userTypeDefs, habitTypeDefs],
-    resolvers: [userResolvers, habitResolvers],
+    typeDefs: [userTypeDefs, habitTypeDefs, noteTypeDefs, taskTypeDefs],
+    resolvers: [userResolvers, habitResolvers, noteResolvers, taskResolvers],
     introspection: true
 });
 

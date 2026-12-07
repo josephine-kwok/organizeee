@@ -1,0 +1,108 @@
+import { DB } from '@mongoloquent/core';
+import { ObjectId } from 'mongodb';
+
+
+export default class Task {
+    static getCollection() {
+        const collection = DB.collection("tasks")
+        return collection
+    }
+
+    static async getTasks(userId) {
+        if (!ObjectId.isValid(userId)) throw new Error("Invalid user ID");
+        const collection = this.getCollection()
+
+        const user_id = new ObjectId(userId)
+
+        const tasksData = await collection.where("userId", "=", user_id).get()
+        return tasksData
+    }
+
+    static async addTask(payload, userId) {
+        const { title, dueDate } = payload
+        if (!ObjectId.isValid(userId)) throw new Error("Invalid user ID");
+        const collection = this.getCollection()
+        const user_id = new ObjectId(userId)
+
+        if (typeof title !== "string" || !title.trim()) {
+            throw new Error("Title required")
+        }
+
+        // validasi apakah object date memiliki tanggal yg valid
+        if (isNaN(new Date(dueDate).getTime())) {
+            throw new Error("Invalid due date")
+        }
+
+        const body = {
+            title: title,
+            status: "pending",
+            dueDate: new Date(dueDate),
+            reminderBefore: 30,
+            userId: user_id
+        }
+
+        const newTask = await collection.insert(body)
+        return {
+            _id: newTask._id,
+            ...body
+        }
+    }
+
+    static async updateTaskById(payload, taskId, userId) {
+        if (!ObjectId.isValid(taskId) || !ObjectId.isValid(userId)) {
+            throw new Error("Invalid ID");
+        }
+
+        const collection = this.getCollection()
+        const { title, dueDate, status } = payload
+
+        const task_id = new ObjectId(taskId)
+        const user_id = new ObjectId(userId)
+
+        const updatedData = {}
+
+        if (title !== undefined) {
+            if (typeof title !== "string" || !title.trim()) {
+                throw new Error("Title required")
+            }
+            updatedData.title = title
+        }
+
+        if (dueDate !== undefined) {
+            if (isNaN(new Date(dueDate).getTime())) {
+                throw new Error("Invalid due date")
+            }
+            updatedData.dueDate = new Date(dueDate)
+
+        }
+
+        if (status !== undefined) {
+            if (!["pending", "completed"].includes(status)) {
+                throw new Error("Invalid task status")
+            }
+            updatedData.status = status
+        }
+
+        if (Object.keys(updatedData).length === 0) {
+            throw new Error("No data to update")
+        }
+
+        const message = await collection.where("_id", "=", task_id).where("userId", "=", user_id).update(updatedData)
+        return message
+    }
+
+    static async deleteTaskById(taskId, userId) {
+        if (!ObjectId.isValid(taskId) || !ObjectId.isValid(userId)) {
+            throw new Error("Invalid ID");
+        }
+
+        const collection = this.getCollection()
+
+        const task_id = new ObjectId(taskId)
+        const user_id = new ObjectId(userId)
+
+        const deleteData = await collection.where("_id", "=", task_id).where("userId", "=", user_id).delete();
+        if (!deleteData) throw new Error("Task not found")
+        return "Successful delete task"
+    }
+}

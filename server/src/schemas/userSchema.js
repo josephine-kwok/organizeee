@@ -25,8 +25,8 @@ export const userTypeDefs = `
     }
 
     type Mutation {
-        register(newUser: UserInput): String
-        login(payload: LoginInput): String
+        register(newUser: UserInput!): String
+        login(payload: LoginInput!): String
     }
 `
 export const userResolvers = {
