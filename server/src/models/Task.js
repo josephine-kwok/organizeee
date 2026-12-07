@@ -1,5 +1,6 @@
 import { DB } from '@mongoloquent/core';
 import { ObjectId } from 'mongodb';
+import ai from '../config/gemini.js';
 
 
 export default class Task {
@@ -104,5 +105,73 @@ export default class Task {
         const deleteData = await collection.where("_id", "=", task_id).where("userId", "=", user_id).delete();
         if (!deleteData) throw new Error("Task not found")
         return "Successful delete task"
+    }
+
+    static async addTaskUsingAI(prompt) {
+        try {
+            const interaction = await ai.interactions.create({
+                model: "gemini-3.5-flash",
+                input: `
+                You are an AI task management assistant.
+                Understand the user's instructions. 
+
+                Determine whether the user wants to: 
+                1. CREATE a task.
+                2. UPDATE an existing task.
+
+                The dueDate is mandatory. 
+                If the user does not specify a due date: 
+                - Set needsClarification to true.
+                - Ask the user to provide a due date.
+                - Do not invent a date. 
+
+                If the dueDate is available:
+                - Set needsClarification to false.
+                - Return the dueDate in ISO 8601 format. 
+                
+                User instruction: 
+                ${prompt}
+            `,
+
+                response_format: {
+                    type: "text",
+                    mime_type: "application/json",
+                    schema: {
+                        type: "object",
+                        properties: {
+                            action: {
+                                type: "string",
+                                enum: ["CREATE", "UPDATE"]
+                            },
+
+                            title: {
+                                type: ["string"]
+                            },
+
+                            dueDate: {
+                                type: ["string"]
+                            },
+                            needsClarification: {
+                                type: "boolean"
+                            },
+                            message: {
+                                type: "string"
+                            }
+                        },
+                        required: ["action", "title", "dueDate", "needsClarification", "message"],
+                        additionalProperties: false
+                    }
+                }
+            });
+            console.log(interaction.output_text);
+            
+            return JSON.parse(interaction.output_text)
+
+        } catch (error) {
+            console.error("AI Error:", error);
+            throw error;
+
+        }
+
     }
 }

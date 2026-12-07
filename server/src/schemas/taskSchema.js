@@ -32,12 +32,22 @@ const taskTypeDefs = `#graphql
         status: String
     }
 
+    type AIResponse {
+        action: String
+        title: String
+        dueDate: String
+        needsClarification: Boolean
+        message: String
+        task: Task
+    }
+
     type Query {
         getTasks: [Task]
     }
 
     type Mutation {
         addTask(payload: TaskInput!): Task
+        addTaskUsingAI(prompt: String!): AIResponse
         updateTaskById(payload: UpdateTaskInput, taskId: ID): Task
         deleteTaskById(taskId: ID): String
     }
@@ -45,7 +55,7 @@ const taskTypeDefs = `#graphql
 
 const taskResolvers = {
     Query: {
-        getTasks: async (_, args) => {
+        getTasks: async (parent, args, contextValue, info) => {
             const userId = "6b12e75cfb064a0349292c9c" // temp userid
 
             const tasksData = await Task.getTasks(userId)
@@ -61,6 +71,36 @@ const taskResolvers = {
             const newTask = await Task.addTask(payload, userId)
             return newTask
 
+        },
+
+        addTaskUsingAI: async (parent, args, contextValue, info) => {
+            const {prompt} = args
+            const userId = "6b13fdd67d4bf16cc4f6ad49" // for temporary use
+
+            const result = await Task.addTaskUsingAI(prompt)
+            console.log(result);
+
+            if(result.needsClarification){
+                return result
+            }
+            
+            if(result.action === "CREATE"){
+                const savedTask =  await Task.addTask({
+                    title: result.title,
+                    dueDate: result.dueDate
+                }, userId)
+
+                return {
+                    ...result,
+                    task: savedTask
+                }
+            }
+
+            if(result.action === "UPDATE"){
+                // return await Task.updateTaskById()
+            }
+
+            throw new Error("Invalid AI Action")
         },
 
         updateTaskById: async (parent, args, contextValue, info) => {
