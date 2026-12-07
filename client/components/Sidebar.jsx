@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, FileText, CalendarDays, PlusCircle, Trophy, User, LogOut } from "lucide-react";
+import { Home, FileText, CalendarDays, PlusCircle, Trophy, LogOut } from "lucide-react";
 import Logo from "./Logo";
+import { clearSession } from "../lib/graphql";
 
 const nav = [
   { href: "/dashboard", label: "Dashboard", icon: Home },
@@ -27,8 +28,7 @@ export default function Sidebar() {
         ))}
       </nav>
       <div className="hidden flex-col gap-1 md:flex">
-        <Link href="#" className={item(false)}><User className="h-4 w-4" /> Profile</Link>
-        <Link href="/login" className={item(false)}><LogOut className="h-4 w-4" /> Logout</Link>
+        <Link href="/login" onClick={clearSession} className={item(false)}><LogOut className="h-4 w-4" /> Logout</Link>
       </div>
     </aside>
   );
