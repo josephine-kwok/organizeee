@@ -21,6 +21,13 @@ export const taskTypeDefs = `#graphql
         userId: ID   
     }
 
+    type AIResponse {
+        action: String
+        needsClarification: Boolean
+        message: String
+        tasks: [Task]
+   }
+
     input TaskInput {
         title: String!
         dueDate: String!
@@ -38,6 +45,7 @@ export const taskTypeDefs = `#graphql
 
     type Mutation {
         addTask(payload: TaskInput!): Task
+        addTaskUsingAI(prompt: String!): AIResponse
         updateTaskById(payload: UpdateTaskInput, taskId: ID): Task
         deleteTaskById(taskId: ID): String
     }
@@ -61,6 +69,38 @@ export const taskResolvers = {
             const newTask = await Task.addTask(payload, auth._id)
             return newTask
 
+        },
+
+        addTaskUsingAI: async (parent, args, contextValue, info) => {
+            const {prompt} = args
+            const auth = await contextValue.authN()
+
+            const result = await Task.addTaskUsingAI(prompt)
+            console.log(result);
+
+            if(result.needsClarification){
+                return result
+            }
+
+            if(result.action === "CREATE"){
+                // promise.all untuk menyimpan banyak task
+                const savedTask =  await Promise.all(
+                    result.tasks.map((task) => {
+                        return Task.addTask(task, auth._id)
+                    })
+                )
+
+                return {
+                    ...result,
+                    tasks: savedTask
+                }
+            }
+
+            if(result.action === "UPDATE"){
+                // return await Task.updateTaskById()
+            }
+
+            throw new Error("Invalid AI Action")
         },
 
         updateTaskById: async (parent, args, contextValue, info) => {
