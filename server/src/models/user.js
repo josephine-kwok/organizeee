@@ -25,9 +25,9 @@ export class User extends Model {
     static async register(data) {
         const {name, email, password} = data
 
-        if (!name) throw new Error ('Name is required')
+        if (!name || !name.trim()) throw new Error ('Name is required')
         if (!email) throw new Error ('Email is required')
-        if (!password || password.length < 5) throw new Error ('Password min 5 character')
+        if (!password || password.trim().length < 5) throw new Error ('Password min 5 character')
         
         const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
         if (!emailRegex.test(email)) {
