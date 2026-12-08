@@ -1,6 +1,6 @@
 import { DB } from '@mongoloquent/core';
 import { ObjectId } from 'mongodb';
-import ai from '../config/gemini.js';
+import ai from '../config/gemini.js'
 
 
 export default class Task {

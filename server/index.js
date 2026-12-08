@@ -8,10 +8,12 @@ import { authN } from './src/middleware/authentication.js';
 import { habitResolvers, habitTypeDefs } from './src/schemas/habitSchema.js';
 import { noteResolvers, noteTypeDefs } from './src/schemas/noteSchema.js';
 import { taskResolvers, taskTypeDefs } from './src/schemas/taskSchema.js';
+import { notificationResolvers, notificationTypeDefs } from './src/schemas/notifSchema.js';
+import { startReminder } from './src/services/reminder.js';
 
 const server = new ApolloServer({
-    typeDefs: [userTypeDefs, habitTypeDefs, noteTypeDefs, taskTypeDefs],
-    resolvers: [userResolvers, habitResolvers, noteResolvers, taskResolvers],
+    typeDefs: [userTypeDefs, habitTypeDefs, noteTypeDefs, taskTypeDefs, notificationTypeDefs],
+    resolvers: [userResolvers, habitResolvers, noteResolvers, taskResolvers, notificationResolvers],
     introspection: true
 });
 
@@ -25,3 +27,5 @@ const { url } = await startStandaloneServer(server, {
 });
 
 console.log(`🚀  Server ready at: ${url}`);
+
+startReminder();

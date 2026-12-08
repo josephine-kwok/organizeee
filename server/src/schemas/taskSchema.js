@@ -21,6 +21,13 @@ export const taskTypeDefs = `#graphql
         userId: ID   
     }
 
+    type AIResponse {
+        action: String
+        needsClarification: Boolean
+        message: String
+        tasks: [Task]
+   }
+
     input TaskInput {
         title: String!
         dueDate: String!

@@ -33,7 +33,7 @@ export const habitTypeDefs = `
         createHabit(newHabit: HabitInput!): String
         checkHabit(habitId: ID, date: String!): Habit 
         deleteHabit(habitId: ID): String
-        updateHabit(habitId: ID, input: HabitUpdate!): String
+        updateHabit(habitId: ID, input: HabitUpdate): String
     }
 `
 
