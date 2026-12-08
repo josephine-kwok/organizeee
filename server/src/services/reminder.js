@@ -3,6 +3,7 @@ import nodemailer from 'nodemailer'
 import { DB } from '@mongoloquent/core'
 import { ObjectId } from 'mongodb'
 import Notification from '../models/notif.js'
+import { APP_NAME, habitEmail, taskEmail } from '../helpers/emailTemplate.js'
 
 const TZ = 'Asia/Jakarta'
 const isTest = () => process.env.EMAIL_MODE === 'test'
@@ -35,18 +36,20 @@ const getTransporter = async () => {
     return gmailTransporter
 }
 
-const sendEmail = async (to, subject, text) => {
+// mail = { subject, html, text } dari emailTemplate.js
+const sendEmail = async (to, mail) => {
     if (process.env.EMAIL_MODE === 'log') {
-        console.log(`📧 Email ke ${to}\nSubject: ${subject}\n${text}\n`)
+        console.log(`📧 Email ke ${to}\nSubject: ${mail.subject}\n${mail.text}\n`)
         return
     }
     try {
         const transporter = await getTransporter()
         const info = await transporter.sendMail({
-            from: `"Oops!" <${process.env.EMAIL_USER || 'oops@example.com'}>`,
+            from: `"${APP_NAME}" <${process.env.EMAIL_USER || 'noreply@example.com'}>`,
             to,
-            subject,
-            text
+            subject: mail.subject,
+            html: mail.html,
+            text: mail.text
         })
 
         if (isTest()) {
@@ -68,6 +71,11 @@ const getUser = async (userId) =>
 const formatJam = (date) =>
     date.toLocaleTimeString('en-GB', {
         timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    })
+
+const formatTanggal = (date) =>
+    date.toLocaleDateString('id-ID', {
+        timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long'
     })
 
 // normalisasi ke tanggal WIB (YYYY-MM-DD), null kalau tidak valid
@@ -113,11 +121,11 @@ const remindHabits = async (now, today) => {
         const user = await getUser(userId)
         if (!user?.email) continue
 
-        await sendEmail(
-            user.email,
-            'Waktunya habit kamu!',
-            `Halo ${user.name || ''}, jangan lupa:\n\n- ${names.join('\n- ')}\n\nCentang kalau sudah selesai.`
-        )
+        await sendEmail(user.email, habitEmail({
+            name: user.name,
+            habits: names,
+            appUrl: process.env.CLIENT_URL
+        }))
     }
 }
 
@@ -149,11 +157,13 @@ const remindTasks = async (nowDate) => {
             const user = await getUser(t.userId)
             if (!user?.email) continue
 
-            await sendEmail(
-                user.email,
-                `Deadline segera: ${t.title}`,
-                `Tugas "${t.title}" jatuh tempo jam ${jam} WIB.`
-            )
+            await sendEmail(user.email, taskEmail({
+                name: user.name,
+                title: t.title,
+                jam,
+                tanggal: formatTanggal(due),
+                appUrl: process.env.CLIENT_URL
+            }))
         }
     }
 }
