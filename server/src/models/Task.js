@@ -88,8 +88,15 @@ export default class Task {
             throw new Error("No data to update")
         }
 
-        const message = await collection.where("_id", "=", task_id).where("userId", "=", user_id).update(updatedData)
-        return message
+        await collection.where("_id", "=", task_id).where("userId", "=", user_id).update(updatedData)
+        const updatedTask = await collection.where("_id", "=", task_id).where("userId", "=", user_id).first()
+
+        if(!updatedTask){
+            throw new Error("Task not found")
+        }
+
+        return updatedTask
+        
     }
 
     static async deleteTaskById(taskId, userId) {
@@ -107,7 +114,7 @@ export default class Task {
         return "Successful delete task"
     }
 
-    static async addTaskUsingAI(prompt) {
+    static async addTaskUsingAI(prompt, existingTasks) {
         try {
             const today = new Intl.DateTimeFormat("sv-SE", {
                 timeZone: "Asia/Jakarta",
@@ -119,6 +126,16 @@ export default class Task {
                 hourCycle: "h23"
             }).format(new Date()).replace(" ", "T") + ":00+07:00"
 
+            const existingTasksData = existingTasks.map((task) => {
+                return {
+                    taskId: task._id.toString(),
+                    title: task.title,
+                    dueDate: task.dueDate
+                };
+            });
+
+            const data = JSON.stringify(existingTasksData);
+
             const interaction = await ai.interactions.create({
                 model: "gemini-3.5-flash",
                 input: `
@@ -129,7 +146,7 @@ export default class Task {
                 1. CREATE a task.
                 2. UPDATE an existing task.
 
-                Rules:
+                CREATE Rules:
                 - A single prompt can contain multiple tasks.
                 - Extract every task mentioned by the user.
                 - Each task must have a title and dueDate.
@@ -149,6 +166,20 @@ export default class Task {
                 If the dueDate is available:
                 - Set needsClarification to false.
                 - Return the dueDate in ISO 8601 format. 
+
+                UPDATE RULES:
+                - Match the existing task using the user's instruction.
+                - Only select taskId from Existing tasks.
+                - Never invent a taskId.
+                - Return only the fields that need to change.
+                - taskId is mandatory for every updated task.
+                - title and dueDate are optional for UPDATE.
+                - If multiple tasks match ambiguously, ask for clarification.
+                - If no matching task exists, ask for clarification.
+                - If the user does not specify a new dueDate, do not invent one.
+
+                Existing tasks:
+                ${data}
                 
                 User instruction: 
                 ${prompt}
@@ -169,15 +200,18 @@ export default class Task {
                                 items: {
                                     type: "object",
                                     properties: {
+                                        taskId: {
+                                            type: "string"
+                                        },
                                         title: {
-                                            type: ["string"]
+                                            type: "string"
                                         },
                                         dueDate: {
-                                            type: ["string"]
+                                            type: "string"
                                         },
 
                                     },
-                                    required: ["title", "dueDate"],
+                                    // required: ["title", "dueDate"],
                                     additionalProperties: false
                                 }
                             },
@@ -200,111 +234,6 @@ export default class Task {
         } catch (error) {
             console.error("AI Error:", error);
             throw error;
-
         }
-
-    }
-
-    static async updateTaskUsingAi(userId, prompt) {
-        // ambil semua task milik user
-        const tasks = await this.getTasks(userId)
-
-        const today = new Intl.DateTimeFormat("sv-SE", {
-            timeZone: "Asia/Jakarta",
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-            hour: "2-digit",
-            minute: "2-digit",
-            hourCycle: "h23"
-        }).format(new Date()).replace(" ", "T") + ":00+07:00"
-
-        const taskList = tasks.map(t => ({
-            taskId: String(t._id),
-            title: t.title,
-            dueDate: t.dueDate,
-            status: t.status
-        }))
-
-        const interaction = await ai.interactions.create({
-            model: "gemini-3.5-flash",
-            input: `
-            You are an AI task management assistant. The user wants to UPDATE existing tasks.
-            Current date and time: ${today}
-
-            The user's existing tasks (JSON):
-            ${JSON.stringify(taskList)}
-
-            Rules:
-
-            User instruction:
-            ${prompt}
-        `,
-            response_format: {
-                type: "text",
-                mime_type: "application/json",
-                schema: {
-                    type: "object",
-                    properties: {
-                        tasks: {
-                            type: "array",
-                            items: {
-                                type: "object",
-                                properties: {
-                                    taskId: { 
-                                        type: ["string"] 
-                                    },
-                                    title: { 
-                                        type: ["string"] 
-                                    },
-                                    dueDate: { 
-                                        type: ["string"] 
-                                    },
-                                    status: { 
-                                        type: ["string"] 
-                                    }
-                                },
-                                required: ["taskId", "title", "dueDate", "status"],
-                                additionalProperties: false
-                            }
-                        },
-                        needsClarification: { type: "boolean" },
-                        message: { type: "string" }
-                    },
-                    required: ["tasks", "needsClarification", "message"],
-                    additionalProperties: false
-                }
-            }
-        })
-        const result = JSON.parse(interaction.output_text)
-
-        if (result.needsClarification) {
-            return { action: "UPDATE", ...result, tasks: [] }
-        }
-
-        if (result.tasks.length === 0) throw new Error("No task to update")
-
-        // taskId dari AI harus sama dgn task milik user 
-        const own = new Map(tasks.map(t => [String(t._id), t]))
-        for (const t of result.tasks) {
-            if (!t.taskId || !own.has(t.taskId)) throw new Error("Task not found")
-        }
-
-        // update tiap task
-        const updatedTasks = await Promise.all(result.tasks.map(async (t) => {
-            const payload = {}
-            if (t.title) payload.title = t.title
-            if (t.dueDate) payload.dueDate = t.dueDate
-            if (t.status) payload.status = t.status
-
-            await this.updateTaskById(payload, t.taskId, userId)
-
-            const updated = { ...own.get(t.taskId), ...payload }
-            if (payload.dueDate) updated.dueDate = new Date(payload.dueDate)
-
-            return updated
-        }))
-
-        return { action: "UPDATE", ...result, tasks: updatedTasks }
     }
 }
