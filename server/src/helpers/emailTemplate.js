@@ -1,4 +1,4 @@
-export const APP_NAME = process.env.APP_NAME || 'Organizeee'
+export const APP_NAME = process.env.APP_NAME || 'Planly'
 
 // nama habit dan judul task itu input user, jadi harus di-escape biar nggak bisa nyisipin HTML
 const esc = (s = '') =>
