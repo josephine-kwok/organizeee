@@ -6,10 +6,14 @@ import { toDate } from "../lib/date";
 
 const LIST = `query { getTasks { _id title status dueDate reminderBefore } }`;
 const READ_KEY = "planly_read_notifs";
+const SHOWN_KEY = "planly_shown_reminders";
 const DAY = 24 * 60 * 60 * 1000;
 
-const loadRead = () => {
-  try { return JSON.parse(localStorage.getItem(READ_KEY) || "[]"); } catch { return []; }
+const loadIds = (key) => {
+  try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch { return []; }
+};
+const saveIds = (key, ids) => {
+  try { localStorage.setItem(key, JSON.stringify(ids)); } catch {}
 };
 
 // selisih waktu jatuh tempo -> "in 30m" / "2h ago"
@@ -23,15 +27,17 @@ export default function Notifications() {
   const [open, setOpen] = useState(false);
   const [tasks, setTasks] = useState([]);
   const [read, setRead] = useState([]);
+  const [shown, setShown] = useState([]);
   const [detail, setDetail] = useState(null);
 
   const load = useCallback(() => {
     gql(LIST).then((d) => setTasks(d.getTasks || [])).catch(() => {});
   }, []);
   useEffect(() => {
-    setRead(loadRead());
+    setRead(loadIds(READ_KEY));
+    setShown(loadIds(SHOWN_KEY));
     load();
-    const t = setInterval(load, 60000); // segarkan tiap menit
+    const t = setInterval(load, 30000); // segarkan tiap 30 detik agar pengingat tepat waktu
     return () => clearInterval(t);
   }, [load]);
 
@@ -43,15 +49,25 @@ export default function Notifications() {
     .sort((a, b) => a.due - b.due)
     .map((t) => {
       const ms = t.due - now;
-      const title = ms < 0 ? "Overdue" : ms <= (t.reminderBefore ?? 30) * 60000 ? "Reminder" : "Upcoming";
-      return { ...t, ms, label: title };
+      const label = ms < 0 ? "Overdue" : ms <= (t.reminderBefore ?? 30) * 60000 ? "Reminder" : "Upcoming";
+      return { ...t, ms, label };
     });
 
+  // pengingat otomatis: saat task masuk jendela 30 menit sebelum jatuh tempo, popup muncul sekali
+  useEffect(() => {
+    if (detail) return;
+    const next = items.find((i) => i.label === "Reminder" && !shown.includes(i._id));
+    if (!next) return;
+    setDetail(next);
+    const ids = [...shown, next._id];
+    setShown(ids);
+    saveIds(SHOWN_KEY, ids);
+  }, [tasks, detail]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const markAll = () => {
-    const ids = items.map((i) => i._id);
-    const next = [...new Set([...read, ...ids])];
+    const next = [...new Set([...read, ...items.map((i) => i._id)])];
     setRead(next);
-    try { localStorage.setItem(READ_KEY, JSON.stringify(next)); } catch {}
+    saveIds(READ_KEY, next);
   };
 
   return (
@@ -61,7 +77,7 @@ export default function Notifications() {
         {items.length > 0 && <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-blush-500 text-[10px] text-white">{items.length}</span>}
       </button>
       {open && (
-        <div className="card absolute right-0 z-20 mt-2 w-80 p-4">
+        <div className="card absolute right-0 z-20 mt-2 w-80 bg-blush-50 p-4">
           <div className="mb-3 flex justify-between text-sm">
             <b>Notifications</b>
             <button className="text-blush-600" onClick={markAll}>Mark all as read</button>
@@ -85,6 +101,7 @@ export default function Notifications() {
             </div>
             <p className="mt-6 text-lg">{detail.title}</p>
             <p className="text-sm text-ink-soft">{detail.due.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}</p>
+            {detail.label === "Reminder" && <p className="mt-1 text-sm text-blush-600">Due {rel(detail.due - Date.now())}</p>}
             <button className="btn mt-6 w-full" onClick={() => setDetail(null)}>Got it!</button>
           </div>
         </div>

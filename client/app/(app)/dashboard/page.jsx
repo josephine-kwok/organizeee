@@ -3,9 +3,9 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, CalendarDays, Flame, Star, Trash2, FileText, Trophy, Square, CheckSquare } from "lucide-react";
 import { gql, getName, errMsg } from "../../../lib/graphql";
-import { toDate, ymd, weekDates, greeting } from "../../../lib/date";
+import { toDate, ymd, weekDates, greeting, eligibleDays } from "../../../lib/date";
 
-const LOAD = `query { getTasks { _id title status dueDate } getAllHabits { _id isActive completedDates } }`;
+const LOAD = `query { getTasks { _id title status dueDate } getAllHabits { _id isActive completedDates startDate } }`;
 const SET_STATUS = `mutation($payload: UpdateTaskInput, $taskId: ID) { updateTaskById(payload: $payload, taskId: $taskId) { _id status } }`;
 const REMOVE = `mutation($taskId: ID) { deleteTaskById(taskId: $taskId) }`;
 
@@ -54,8 +54,9 @@ export default function Dashboard() {
   // statistik dihitung dari completedDates milik habit
   const week = weekDates();
   const has = (h, d) => (h.completedDates || []).includes(d);
-  const weekDone = habits.reduce((s, h) => s + week.filter((d) => has(h, d)).length, 0);
-  const habitPct = habits.length ? Math.round((weekDone / (habits.length * 7)) * 100) : 0;
+  const weekDone = habits.reduce((s, h) => s + eligibleDays(h, week).filter((d) => has(h, d)).length, 0);
+  const possible = habits.reduce((s, h) => s + eligibleDays(h, week).length, 0); // hanya hari sejak startDate
+  const habitPct = possible ? Math.round((weekDone / possible) * 100) : 0;
   const activeDays = week.filter((d) => habits.some((h) => has(h, d))).length;
   const checked = new Set(habits.flatMap((h) => h.completedDates || []));
   let streak = 0;

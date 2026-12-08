@@ -65,6 +65,7 @@ export default function Jadwal() {
       <div className="flex items-start justify-between">
         <div><h1 className="font-serif text-3xl font-semibold">Jadwal</h1><p className="text-ink-soft">Plan your day, stay on track!</p></div>
         <button className="btn" onClick={() => setForm({ time: "09:00", title: "" })}><Plus className="h-4 w-4" /> Add Event</button>
+        <p className="w-full text-xs text-ink-soft">Pengingat muncul otomatis 30 menit sebelum waktu acara.</p>
       </div>
       {error && <p role="alert" className="card mt-4 border-blush-400 p-3 text-sm text-blush-600">{error}</p>}
       {form && (
