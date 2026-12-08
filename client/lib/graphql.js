@@ -42,3 +42,9 @@ export async function gql(query, variables = {}) {
   }
   return json.data;
 }
+
+// Dipanggil setelah task dibuat/diubah/dihapus agar lonceng notifikasi langsung menyegarkan diri
+export const TASKS_EVENT = "planly:tasks";
+export const notifyTasksChanged = () => {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(TASKS_EVENT));
+};

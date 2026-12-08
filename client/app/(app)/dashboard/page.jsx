@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, CalendarDays, Flame, Star, Trash2, FileText, Trophy, Square, CheckSquare } from "lucide-react";
-import { gql, getName, errMsg } from "../../../lib/graphql";
+import { gql, getName, errMsg, notifyTasksChanged } from "../../../lib/graphql";
 import { toDate, ymd, weekDates, greeting, eligibleDays } from "../../../lib/date";
 
 const LOAD = `query { getTasks { _id title status dueDate } getAllHabits { _id isActive completedDates startDate } }`;
@@ -42,12 +42,14 @@ export default function Dashboard() {
     try {
       await gql(SET_STATUS, { payload: { status }, taskId: t._id });
       setTasks((list) => list.map((x) => (x._id === t._id ? { ...x, status } : x)));
+      notifyTasksChanged();
     } catch (e) { setError(errMsg(e)); }
   };
   const remove = async (id) => {
     try {
       await gql(REMOVE, { taskId: id });
       setTasks((list) => list.filter((x) => x._id !== id));
+      notifyTasksChanged();
     } catch (e) { setError(errMsg(e)); }
   };
 
@@ -64,10 +66,11 @@ export default function Dashboard() {
   if (!checked.has(ymd(cur))) cur.setDate(cur.getDate() - 1); // hari ini belum diisi tidak memutus streak
   while (checked.has(ymd(cur))) { streak++; cur.setDate(cur.getDate() - 1); }
 
+  const dayText = (n) => `${n} day${n === 1 ? "" : "s"}`;
   const stats = [
     { icon: CheckCircle2, label: "Tasks Done", value: `${done} / ${todays.length}` },
-    { icon: CalendarDays, label: "This Week", value: `${activeDays} days` },
-    { icon: Flame, label: "Streak", value: `${streak} days` },
+    { icon: CalendarDays, label: "This Week", value: dayText(activeDays) },
+    { icon: Flame, label: "Streak", value: dayText(streak) },
     { icon: Star, label: "Habits", value: `${habitPct}%` },
   ];
   return (
