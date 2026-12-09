@@ -27,6 +27,18 @@ export default class Notification extends Model {
             .slice(0, 50)
     }
 
+    // cari notifikasi berdasarkan dedupeKey (dipakai untuk mengulang email yang gagal)
+    static async findByDedupeKey(dedupeKey) {
+        return await this.getCollection().where("dedupeKey", dedupeKey).first()
+    }
+
+    // tandai email untuk notifikasi ini sudah terkirim
+    static async markEmailSent(dedupeKey) {
+        await this.getCollection()
+            .where("dedupeKey", dedupeKey)
+            .update({ emailSent: true })
+    }
+
     // bikin notifikasi, tapi skip kalau dedupeKey yang sama sudah pernah dibikin
     static async createOnce(notif) {
         const { userId, type, title, message, refId, dedupeKey } = notif
@@ -45,6 +57,7 @@ export default class Notification extends Model {
             refId: refId ? new ObjectId(String(refId)) : null,
             dedupeKey,
             isRead: false,
+            emailSent: false,
             createdAt: new Date().toISOString()
         }
 
