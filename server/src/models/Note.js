@@ -1,8 +1,6 @@
 import { DB } from '@mongoloquent/core';
 import { ObjectId } from 'mongodb';
 
-// const notes = await DB.collection("notes").get();
-
 export default class Note {
     static getCollection() {
         const collection = DB.collection("notes")
@@ -21,6 +19,7 @@ export default class Note {
 
     static async getNotesById(noteId, userId) {
         if (!ObjectId.isValid(noteId)) throw new Error("Invalid note ID")
+        if (!ObjectId.isValid(userId)) throw new Error("Invalid user ID")
         const collection = this.getCollection()
 
         const note_id = new ObjectId(noteId)
