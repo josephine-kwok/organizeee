@@ -39,13 +39,6 @@ export const taskTypeDefs = `#graphql
         status: String
     }
 
-    type AIResponse {
-        action: String
-        tasks: [Task]
-        needsClarification: Boolean
-        message: String
-    }
-
     type Query {
         getTasks: [Task]
     }

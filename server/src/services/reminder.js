@@ -1,4 +1,3 @@
-
 import cron from 'node-cron'
 import nodemailer from 'nodemailer'
 import { DB } from '@mongoloquent/core'

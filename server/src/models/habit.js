@@ -38,7 +38,9 @@ export class Habit extends Model {
         }
 
         const collection = this.getCollection()
-        await collection.create({name, frequency, startDate, reminderTime, isActive: true, completedDates: [], userId: new ObjectId(String(userId))})
+        
+        console.log(await collection.create({name, frequency, startDate, reminderTime, isActive: true, completedDates: [], userId: new ObjectId(String(userId))}));
+        
         // completedDates untuk lingkaran mana aja yg udh di isi
         // completedDates: ["2026-11-30", "2026-12-01", "2026-12-03", "2026-12-04", "2026-12-05"]
         // Mo, Tu, Th, Fr, Sa keisi. We dan Su kosong.
