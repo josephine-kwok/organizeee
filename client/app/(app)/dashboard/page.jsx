@@ -2,10 +2,10 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, CalendarDays, Flame, Star, Trash2, FileText, Trophy, Square, CheckSquare } from "lucide-react";
-import { gql, getName, errMsg } from "../../../lib/graphql";
-import { toDate, ymd, weekDates, greeting } from "../../../lib/date";
+import { gql, getName, errMsg, notifyTasksChanged } from "../../../lib/graphql";
+import { toDate, ymd, weekDates, greeting, eligibleDays } from "../../../lib/date";
 
-const LOAD = `query { getTasks { _id title status dueDate } getAllHabits { _id isActive completedDates } }`;
+const LOAD = `query { getTasks { _id title status dueDate } getAllHabits { _id isActive completedDates startDate } }`;
 const SET_STATUS = `mutation($payload: UpdateTaskInput, $taskId: ID) { updateTaskById(payload: $payload, taskId: $taskId) { _id status } }`;
 const REMOVE = `mutation($taskId: ID) { deleteTaskById(taskId: $taskId) }`;
 
@@ -42,20 +42,23 @@ export default function Dashboard() {
     try {
       await gql(SET_STATUS, { payload: { status }, taskId: t._id });
       setTasks((list) => list.map((x) => (x._id === t._id ? { ...x, status } : x)));
+      notifyTasksChanged();
     } catch (e) { setError(errMsg(e)); }
   };
   const remove = async (id) => {
     try {
       await gql(REMOVE, { taskId: id });
       setTasks((list) => list.filter((x) => x._id !== id));
+      notifyTasksChanged();
     } catch (e) { setError(errMsg(e)); }
   };
 
   // statistik dihitung dari completedDates milik habit
   const week = weekDates();
   const has = (h, d) => (h.completedDates || []).includes(d);
-  const weekDone = habits.reduce((s, h) => s + week.filter((d) => has(h, d)).length, 0);
-  const habitPct = habits.length ? Math.round((weekDone / (habits.length * 7)) * 100) : 0;
+  const weekDone = habits.reduce((s, h) => s + eligibleDays(h, week).filter((d) => has(h, d)).length, 0);
+  const possible = habits.reduce((s, h) => s + eligibleDays(h, week).length, 0); // hanya hari sejak startDate
+  const habitPct = possible ? Math.round((weekDone / possible) * 100) : 0;
   const activeDays = week.filter((d) => habits.some((h) => has(h, d))).length;
   const checked = new Set(habits.flatMap((h) => h.completedDates || []));
   let streak = 0;
@@ -63,10 +66,11 @@ export default function Dashboard() {
   if (!checked.has(ymd(cur))) cur.setDate(cur.getDate() - 1); // hari ini belum diisi tidak memutus streak
   while (checked.has(ymd(cur))) { streak++; cur.setDate(cur.getDate() - 1); }
 
+  const dayText = (n) => `${n} day${n === 1 ? "" : "s"}`;
   const stats = [
     { icon: CheckCircle2, label: "Tasks Done", value: `${done} / ${todays.length}` },
-    { icon: CalendarDays, label: "This Week", value: `${activeDays} days` },
-    { icon: Flame, label: "Streak", value: `${streak} days` },
+    { icon: CalendarDays, label: "This Week", value: dayText(activeDays) },
+    { icon: Flame, label: "Streak", value: dayText(streak) },
     { icon: Star, label: "Habits", value: `${habitPct}%` },
   ];
   return (

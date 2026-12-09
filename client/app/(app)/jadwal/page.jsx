@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { gql, errMsg } from "../../../lib/graphql";
+import { gql, errMsg, notifyTasksChanged } from "../../../lib/graphql";
 import { toDate, hhmm } from "../../../lib/date";
 
 const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -54,6 +54,7 @@ export default function Jadwal() {
       await gql(ADD, { payload: { title: form.title, dueDate: due.toISOString() } });
       setForm(null);
       await load();
+      notifyTasksChanged();
     } catch (err) {
       setError(errMsg(err));
     } finally {

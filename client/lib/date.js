@@ -22,3 +22,12 @@ export const greeting = (d = new Date()) => {
   if (h < 19) return ["Good Evening", "🌇"];
   return ["Good Night", "🌙"];
 };
+
+// Hari pada minggu ini yang boleh diisi: mulai dari startDate habit (YYYY-MM-DD bisa dibandingkan sebagai string)
+export const eligibleDays = (habit, week) => week.filter((d) => !habit.startDate || d >= habit.startDate);
+
+// "2026-12-08" -> "8 Des 2026"
+export const fmtYmd = (v) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || "");
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "-";
+};

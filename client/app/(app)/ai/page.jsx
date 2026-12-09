@@ -1,7 +1,7 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
 import { Send, Bot } from "lucide-react";
-import { gql, getName, errMsg } from "../../../lib/graphql";
+import { gql, getName, errMsg, notifyTasksChanged } from "../../../lib/graphql";
 import { toDate } from "../../../lib/date";
 
 const ASK = `mutation($prompt: String!) { addTaskUsingAI(prompt: $prompt) { action needsClarification message tasks { _id title dueDate } } }`;
@@ -35,6 +35,7 @@ export default function AI() {
     let reply;
     try {
       const { addTaskUsingAI: r } = await gql(ASK, { prompt: t });
+      notifyTasksChanged();
       const lines = r.needsClarification ? [] : (r.tasks || []).map((x) => `• ${x.title}${fmt(x.dueDate) ? ` — ${fmt(x.dueDate)}` : ""}`);
       reply = [r.message, ...lines].filter(Boolean).join("\n") || "Selesai.";
     } catch (e) {
